@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% import "_parts.html" as ui %}
+{% block content %}
+<a class="back" href="{{ url_for('dashboard') }}">← Back to dashboard</a>
+<header class="page-head">
+    <div>
+        <h1>Session #{{ s.id }} {% if active %}<span class="pill pill-live">Live</span>{% endif %}</h1>
+        <p class="muted">
+            <time data-utc="{{ s.started_at }}">{{ s.started_at }} UTC</time>
+            {% if s.ended_at %} to <time data-utc="{{ s.ended_at }}">{{ s.ended_at }} UTC</time>{% endif %}
+            · {{ s.duration|duration }}
+        </p>
+    </div>
+    <div class="actions">
+        {% if active %}<a class="btn btn-primary" href="{{ url_for('main_page') }}">Open live view</a>
+        {% else %}{{ ui.delete_button(s.id, small=false) }}{% endif %}
+    </div>
+</header>
+
+<section class="stats-grid">
+    {{ ui.tile('Detections', s.detections, note='Most common: ' ~ (s.top_class or '–')) }}
+    {{ ui.tile('Waste weight', '%.3f'|format(s.weight_kg), 'kg') }}
+    {{ ui.tile('Calorific energy', '%.3f'|format(s.thermal_mj), 'MJ', 'Estimated at 8 MJ/kg') }}
+    {{ ui.tile('Total energy', '%.3f'|format(s.total_kwh), 'kWh') }}
+    {{ ui.tile('Electricity potential', '%.3f'|format(s.electricity_kwh), 'kWh', '20% efficiency') }}
+    {{ ui.tile('Useful heat', '%.3f'|format(s.useful_heat_kwh), 'kWh', '60% efficiency') }}
+</section>
+
+<section class="card">
+    <h2>Waste type breakdown</h2>
+    {{ ui.breakdown_bars(breakdown) }}
+</section>
+
+<div class="two-col">
+    <section class="card">
+        <h2>Detections</h2>
+        {% if detections %}
+        <div class="table-wrap scroll">
+        <table class="data-table">
+            <thead><tr><th>Class</th><th class="num">Confidence</th><th>Time</th></tr></thead>
+            <tbody>
+            {% for d in detections %}
+                <tr><td>{{ d.class_name }}</td><td class="num">{{ (d.confidence * 100)|round|int }}%</td>
+                    <td><time data-utc="{{ d.detected_at }}">{{ d.detected_at }} UTC</time></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% else %}<p class="empty">No detections in this session.</p>{% endif %}
+    </section>
+
+    <section class="card">
+        <h2>Weight readings</h2>
+        {% if readings %}
+        <div class="table-wrap scroll">
+        <table class="data-table">
+            <thead><tr><th>Source</th><th class="num">Grams</th><th class="num">kWh</th><th>Time</th></tr></thead>
+            <tbody>
+            {% for r in readings %}
+                <tr><td>{{ r.source }}</td><td class="num">{{ r.weight_grams }}</td>
+                    <td class="num">{{ r.total_kwh }}</td>
+                    <td><time data-utc="{{ r.logged_at }}">{{ r.logged_at }} UTC</time></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% else %}<p class="empty">No weight readings in this session.</p>{% endif %}
+    </section>
+</div>
+{% endblock %}

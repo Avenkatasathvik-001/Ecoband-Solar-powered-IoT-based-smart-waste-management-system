@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% import "_parts.html" as ui %}
+{% block content %}
+<header class="page-head">
+    <div>
+        <h1>Live detection &amp; energy estimation</h1>
+        <p class="muted" id="statusLine" role="status">Checking status…</p>
+    </div>
+    <div class="actions">
+        <span class="pill" id="statusPill"><span class="dot"></span><span id="statusText">Idle</span></span>
+        <button id="startBtn" class="btn btn-primary" disabled>▶ Start session</button>
+        <button id="stopBtn" class="btn btn-danger" disabled>⏹ Stop</button>
+    </div>
+</header>
+
+<h2 class="section-title">Current session <span class="muted" id="sessionName"></span></h2>
+<section class="stats-grid live-grid" id="liveGrid">
+    {{ ui.tile('Elapsed', '–', id='mElapsed') }}
+    {{ ui.tile('Detections', '0', id='mDetections') }}
+    {{ ui.tile('Waste weight', '0.000', 'kg', id='mWeight') }}
+    {{ ui.tile('Calorific energy', '0.000', 'MJ', 'Estimated at 8 MJ/kg', id='mThermal') }}
+    {{ ui.tile('Total energy', '0.000', 'kWh', id='mTotal') }}
+    {{ ui.tile('Electricity', '0.000', 'kWh', '20% efficiency', id='mElec') }}
+    {{ ui.tile('Useful heat', '0.000', 'kWh', '60% efficiency', id='mHeat') }}
+</section>
+
+<div class="two-col">
+    <section class="card">
+        <h2>Latest detections</h2>
+        <ul class="feed" id="feed"></ul>
+        <p class="empty" id="feedEmpty">No detections yet.</p>
+    </section>
+
+    <div>
+        <section class="card">
+            <h2>Session breakdown</h2>
+            <ul class="bars" id="bars"></ul>
+            <p class="empty" id="barsEmpty">Nothing counted yet.</p>
+        </section>
+
+        <section class="card">
+            <h2>Weight sensor</h2>
+            <p class="sensor"><span id="sensorWeight">–</span><small>g</small></p>
+            <p class="muted" id="sensorSource">Waiting for a reading…</p>
+            <div class="manual">
+                <label for="manualWeight">Manual weight override</label>
+                <div class="manual-row">
+                    <input type="number" id="manualWeight" placeholder="Grams" min="0.1" step="0.1">
+                    <button id="manualBtn" class="btn btn-ghost">Apply</button>
+                </div>
+                <p class="muted" id="manualStatus" role="status"></p>
+            </div>
+        </section>
+    </div>
+</div>
+
+<section class="card overall-strip">
+    <h2>Overall, all sessions</h2>
+    <p><b id="oSessions">0</b> sessions · <b id="oDetections">0</b> detections ·
+       <b id="oWeight">0.00</b> kg · <b id="oThermal">0.00</b> MJ · <b id="oTotal">0.000</b> kWh</p>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('dashboard') }}">Open dashboard →</a>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='live.js') }}"></script>
+{% endblock %}

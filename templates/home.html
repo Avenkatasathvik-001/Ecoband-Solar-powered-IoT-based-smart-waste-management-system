@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+    <h1>Waste Management System</h1>
+    <p class="subtitle">AI-Powered Waste Detection & Energy Estimation using YOLOv26</p>
+</section>
+
+<section class="info-grid">
+    <div class="card">
+        <h2>🔍 Real-Time Detection</h2>
+        <p>Uses a custom-trained YOLOv26 model to detect and classify waste items
+        in real time from a live camera feed. Detected classes include:</p>
+        <ul>
+            <li>🍌 Banana Peel</li>
+            <li>🍃 Leaf</li>
+            <li>😷 Mask</li>
+            <li>🥫 Metal Can</li>
+            <li>☕ Paper Cup</li>
+            <li>🍾 Plastic Bottle</li>
+            <li>🛍️ Polythene Bag</li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <h2>⚡ Calorific Energy Estimation</h2>
+        <p>Waste weight is read from a Thingspeak IoT channel every 15 seconds.
+        Using an assumed calorific value of <b>8 MJ/kg</b>, the system computes:</p>
+        <ul>
+            <li>Thermal Energy (MJ)</li>
+            <li>Total Energy (kWh)</li>
+            <li>Electricity potential (20% efficiency)</li>
+            <li>Useful heat (60% efficiency)</li>
+        </ul>
+        <p>Manual weight override is also supported for testing.</p>
+    </div>
+
+    <div class="card">
+        <h2>📊 Dashboard & Analytics</h2>
+        <p>All detections and energy logs are stored in SQLite. The dashboard
+        shows historical detections and a statistical breakdown of which waste
+        types are most commonly detected.</p>
+    </div>
+
+    <div class="card">
+        <h2>🖥️ Multiprocess Architecture</h2>
+        <p>The detection (OpenCV + YOLO) and calorific estimation (Thingspeak
+        polling) run in separate Python multiprocessing processes, keeping the
+        Flask UI responsive while heavy work runs in parallel.</p>
+    </div>
+</section>
+{% endblock %}

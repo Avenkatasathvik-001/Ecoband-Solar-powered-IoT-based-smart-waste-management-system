@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% import "_parts.html" as ui %}
+{% block content %}
+<header class="page-head">
+    <div>
+        <h1>Dashboard</h1>
+        <p class="muted">Overall statistics across all your detection sessions</p>
+    </div>
+    <div class="actions">
+        <a class="btn btn-primary" href="{{ url_for('main_page') }}">▶ {{ 'Open live session' if active_id else 'New session' }}</a>
+        {% if sessions %}
+        <form method="POST" action="{{ url_for('sessions_delete_all') }}"
+              data-confirm="Delete ALL {{ sessions|length }} sessions with their detections and energy readings? This cannot be undone.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-danger">🗑 Delete all</button>
+        </form>
+        {% endif %}
+    </div>
+</header>
+
+<section class="stats-grid">
+    {{ ui.tile('Sessions', total.sessions, note=(total.duration|duration) ~ ' total run time') }}
+    {{ ui.tile('Detections', total.detections, note='Most common: ' ~ (total.top_class or '–')) }}
+    {{ ui.tile('Waste weight', '%.2f'|format(total.weight_kg), 'kg') }}
+    {{ ui.tile('Calorific energy', '%.2f'|format(total.thermal_mj), 'MJ', 'Estimated at 8 MJ/kg') }}
+    {{ ui.tile('Total energy', '%.3f'|format(total.total_kwh), 'kWh') }}
+    {{ ui.tile('Electricity potential', '%.3f'|format(total.electricity_kwh), 'kWh', '20% efficiency') }}
+    {{ ui.tile('Useful heat', '%.3f'|format(total.useful_heat_kwh), 'kWh', '60% efficiency') }}
+    {{ ui.tile('Avg. confidence', ((total.avg_conf * 100)|round|int) if total.avg_conf is not none else '–', '%' if total.avg_conf is not none else '') }}
+</section>
+
+<div class="two-col">
+    <section class="card">
+        <h2>Waste type breakdown</h2>
+        {{ ui.breakdown_bars(breakdown) }}
+    </section>
+
+    <section class="card">
+        <h2>Energy per session <span class="muted">kWh, last {{ chart_sessions|length }}</span></h2>
+        {% set peak = chart_sessions|map(attribute='total_kwh')|max if chart_sessions else 0 %}
+        {% if peak %}
+        <div class="columns">
+            {% for s in chart_sessions %}
+            <a class="column" href="{{ url_for('session_view', sid=s.id) }}"
+               title="Session #{{ s.id }}: {{ '%.3f'|format(s.total_kwh) }} kWh from {{ '%.2f'|format(s.weight_kg) }} kg">
+                <span class="column-value">{% if s.total_kwh == peak or loop.last %}{{ '%.2f'|format(s.total_kwh) }}{% endif %}</span>
+                <span class="column-plot"><span class="column-fill" style="height: {{ (100 * s.total_kwh / peak)|round(1) }}%"></span></span>
+                <span class="column-label">#{{ s.id }}</span>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty">No weight readings yet.</p>
+        {% endif %}
+    </section>
+</div>
+
+<section class="card">
+    <h2>Sessions</h2>
+    {% if sessions %}
+    <div class="table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Session</th><th>Started</th><th>Duration</th><th class="num">Detections</th>
+                <th>Top waste</th><th class="num">Weight (kg)</th><th class="num">Calorific (MJ)</th>
+                <th class="num">Energy (kWh)</th><th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in sessions %}
+            <tr>
+                <td>#{{ s.id }} {% if s.id == active_id %}<span class="pill pill-live">Live</span>{% endif %}</td>
+                <td><time data-utc="{{ s.started_at }}">{{ s.started_at }} UTC</time></td>
+                <td>{{ s.duration|duration }}</td>
+                <td class="num">{{ s.detections }}</td>
+                <td>{{ s.top_class or '–' }}</td>
+                <td class="num">{{ '%.3f'|format(s.weight_kg) }}</td>
+                <td class="num">{{ '%.3f'|format(s.thermal_mj) }}</td>
+                <td class="num">{{ '%.3f'|format(s.total_kwh) }}</td>
+                <td>
+                    <div class="row-actions">
+                        <a class="btn btn-ghost btn-sm" href="{{ url_for('session_view', sid=s.id) }}">View</a>
+                        {% if s.id != active_id %}{{ ui.delete_button(s.id) }}{% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <p class="footnote">A session's weight is the {{ 'highest sensor reading in it' if weight_mode == 'peak' else 'sum of its sensor readings' }}. Overall figures add up the sessions.</p>
+    {% else %}
+    <p class="empty">No sessions yet. Open the Detect page and press Start.</p>
+    {% endif %}
+</section>
+{% endblock %}

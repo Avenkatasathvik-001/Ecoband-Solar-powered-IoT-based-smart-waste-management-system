@@ -1,0 +1,32 @@
+{% macro tile(label, value, unit='', note='', id='') %}
+<div class="stat-card">
+    <h3>{{ label }}</h3>
+    <p class="stat-value"><span {% if id %}id="{{ id }}"{% endif %}>{{ value }}</span>{% if unit %}<small>{{ unit }}</small>{% endif %}</p>
+    {% if note %}<p class="stat-note">{{ note }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro breakdown_bars(rows) %}
+    {% if rows %}
+        {% set top = rows[0].count %}
+        <ul class="bars">
+        {% for r in rows %}
+            <li title="{{ r.class_name }}: {{ r.count }} detections, average confidence {{ (r.avg_conf * 100)|round|int }}%">
+                <span class="bar-label">{{ r.class_name }}</span>
+                <span class="bar-track"><span class="bar-fill" style="width: {{ (100 * r.count / top)|round(1) }}%"></span></span>
+                <span class="bar-value">{{ r.count }}</span>
+            </li>
+        {% endfor %}
+        </ul>
+    {% else %}
+        <p class="empty">No detections recorded.</p>
+    {% endif %}
+{% endmacro %}
+
+{% macro delete_button(sid, small=true) %}
+<form method="POST" action="{{ url_for('session_delete', sid=sid) }}"
+      data-confirm="Delete session #{{ sid }} with its detections and energy readings? This cannot be undone.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-outline-danger {{ 'btn-sm' if small }}">Delete</button>
+</form>
+{% endmacro %}

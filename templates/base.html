@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Waste Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <a class="nav-brand" href="{{ url_for('home') }}"><span class="brand-mark">♻️</span> Waste Management</a>
+        <div class="nav-links">
+            {% macro link(endpoint, label) %}
+                <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}class="active" aria-current="page"{% endif %}>{{ label }}</a>
+            {% endmacro %}
+            {{ link('home', 'Home') }}
+            {% if session.get('user_id') %}
+                {{ link('dashboard', 'Dashboard') }}
+                {{ link('main_page', 'Detect') }}
+                <span class="nav-user">👤 {{ session.get('username') }}</span>
+                {{ link('logout', 'Logout') }}
+            {% else %}
+                {{ link('login', 'Login') }}
+                {{ link('register', 'Register') }}
+            {% endif %}
+        </div>
+    </nav>
+
+    <div class="flash-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash flash-{{ category }}" role="status">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+    </div>
+
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <dialog id="confirmDialog">
+        <h2>Please confirm</h2>
+        <p id="confirmText"></p>
+        <form method="dialog" class="dialog-actions">
+            <button class="btn btn-ghost" value="cancel">Cancel</button>
+            <button class="btn btn-danger" value="ok">Delete</button>
+        </form>
+    </dialog>
+
+    <script>
+    // Show database (UTC) times in the viewer's local time.
+    document.querySelectorAll('time[data-utc]').forEach(el => {
+        const d = new Date(el.dataset.utc.replace(' ', 'T') + 'Z');
+        if (!isNaN(d)) el.textContent = d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'medium' });
+    });
+
+    // Forms marked data-confirm ask before submitting.
+    const dialog = document.getElementById('confirmDialog');
+    let pendingForm = null;
+    document.addEventListener('submit', e => {
+        const form = e.target;
+        if (!form.dataset.confirm) return;
+        e.preventDefault();
+        pendingForm = form;
+        document.getElementById('confirmText').textContent = form.dataset.confirm;
+        dialog.returnValue = '';
+        dialog.showModal();
+    });
+    dialog.addEventListener('close', () => {
+        if (dialog.returnValue === 'ok' && pendingForm) pendingForm.submit();
+        pendingForm = null;
+    });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
